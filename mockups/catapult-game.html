@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mockup – Catapult Game – Dream the Unbelievable</title>
+  <style>
+    /* Wireframe mockup: layout and placeholder boxes only. */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #333;
+      background: #f4f4f4;
+    }
+    .page { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+    .box {
+      background: #e2e2e2;
+      border: 2px solid #999;
+      border-radius: 6px;
+      padding: 16px;
+    }
+    .placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: #d0d0d0;
+      border: 2px dashed #888;
+      border-radius: 6px;
+      color: #555;
+      font-size: 14px;
+    }
+    .label {
+      display: inline-block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #777;
+      margin-bottom: 8px;
+    }
+    .alive {
+      border-style: dashed;
+      border-color: #c07a00;
+      background: #f3e6cf;
+    }
+    .alive .label { color: #c07a00; }
+
+    /* Header (same on every page) */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .logo { width: 56px; height: 56px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: bold; font-size: 20px; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    nav span {
+      padding: 8px 14px;
+      background: #d0d0d0;
+      border: 2px solid #999;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    nav span.current { background: #999; color: #fff; }
+
+    section { margin-bottom: 16px; }
+    h1 { margin: 0 0 8px; font-size: 34px; }
+    h2 { margin: 0 0 12px; font-size: 22px; }
+    p { margin: 0 0 12px; }
+
+    .fake-button {
+      display: inline-block;
+      padding: 10px 18px;
+      background: #999;
+      color: #fff;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .fake-slider {
+      height: 12px;
+      background: #bbb;
+      border-radius: 6px;
+      position: relative;
+      margin: 10px 0 6px;
+    }
+    .fake-slider::after {
+      content: "";
+      position: absolute;
+      left: 55%;
+      top: -6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #888;
+    }
+    .readout {
+      display: inline-block;
+      padding: 6px 12px;
+      background: #fff;
+      border: 2px solid #999;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    /* Game layout: wide launch field on top, controls underneath */
+    .field {
+      display: grid;
+      grid-template-columns: 1fr 3fr 1fr;
+      gap: 8px;
+      min-height: 260px;
+      margin-bottom: 16px;
+    }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: end; }
+    .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stat { height: 80px; }
+
+    footer { text-align: center; font-size: 13px; color: #666; }
+
+    @media (max-width: 640px) {
+      .field, .controls, .three { grid-template-columns: 1fr; }
+      .field { min-height: 0; }
+      .field > div { min-height: 90px; }
+      h1 { font-size: 28px; }
+    }
+    /* ===== Dark theme: shades of black ===== */
+    body { background: #0b0b0b; color: #e6e6e6; }
+    .box { background: #1a1a1a; border-color: #3a3a3a; }
+    .placeholder { background: #262626; border-color: #555; color: #aaa; }
+    .label { color: #8a8a8a; }
+    .alive { background: #1f1a12; border-color: #c07a00; }
+    .alive .label { color: #e09a20; }
+    nav span { background: #262626; border-color: #3a3a3a; color: #ddd; }
+    nav span.current { background: #444; color: #fff; }
+    .fake-button { background: #444; color: #fff; }
+    .fake-slider { background: #333; }
+    .fake-slider::after { background: #777; }
+    .readout { background: #000; border-color: #555; color: #fff; }
+    .line { background: #333; }
+    footer { color: #888; }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <!-- 1. Header: logo, club name, menu -->
+    <header class="box">
+      <div class="brand">
+        <div class="placeholder logo">Logo</div>
+        Dream the Unbelievable
+      </div>
+      <nav>
+        <span>Home</span>
+        <span>Gear Ratio Game</span>
+        <span class="current">Catapult Game</span>
+      </nav>
+    </header>
+
+    <!-- 2. Page title and goal -->
+    <section class="box">
+      <span class="label">Page title</span>
+      <h1>Catapult Game</h1>
+      <p>Adjust your catapult and launch the ball into the target. How few tries can you do it in?</p>
+    </section>
+
+    <!-- 3. The game: launch field, then adjustment controls -->
+    <section class="box alive">
+      <span class="label">⚡ Alive part – the game</span>
+
+      <div class="field">
+        <div class="placeholder">Catapult<br>(arm moves when you launch)</div>
+        <div class="placeholder">Flight path<br>(dotted line shows where the ball flies)</div>
+        <div class="placeholder">Target<br>(basket / bullseye)</div>
+      </div>
+
+      <div class="controls">
+        <div>
+          <strong>Launch angle</strong>
+          <div class="fake-slider"></div>
+          <span class="readout">45°</span>
+        </div>
+        <div>
+          <strong>Power (rubber bands)</strong>
+          <div class="fake-slider"></div>
+          <span class="readout">3 bands</span>
+        </div>
+        <div>
+          <span class="fake-button">Launch! 🚀</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Score -->
+    <section class="box">
+      <span class="label">Score</span>
+      <h2>Your Score</h2>
+      <div class="three">
+        <div class="placeholder stat">Last shot<br>(e.g. "Too short by 20 cm")</div>
+        <div class="placeholder stat">Tries used<br>(e.g. 2 of 5)</div>
+        <div class="placeholder stat">Best score</div>
+      </div>
+    </section>
+
+    <!-- 5. Tips -->
+    <section class="box">
+      <span class="label">How to play</span>
+      <h2>Catapult Tips</h2>
+      <div class="three">
+        <div class="placeholder stat">Tip 1<br>Higher angle = higher, shorter throw</div>
+        <div class="placeholder stat">Tip 2<br>More power = farther throw</div>
+        <div class="placeholder stat">Tip 3<br>Change one thing at a time</div>
+      </div>
+    </section>
+
+    <!-- 6. Join reminder -->
+    <section class="box" style="text-align:center;">
+      <p><strong>Want to build a real catapult robot?</strong> Come join our club!</p>
+      <span class="fake-button">How to Join → (goes to Home)</span>
+    </section>
+
+    <!-- 7. Footer -->
+    <footer class="box">
+      Dream the Unbelievable · Robotics Club · contact info goes here
+    </footer>
+
+  </div>
+</body>
+</html>
