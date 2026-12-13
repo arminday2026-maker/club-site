@@ -3,6 +3,108 @@ import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout title="Home">
-	<h1>Dream the Unbelievable</h1>
-	<p>Dream the Unbelievable is a robotics club where creative kids learn about gear ratios and catapults with help from adult mentors.</p>
+	<!-- Hero: matches the big top section in mockups/home.html -->
+	<section class="hero">
+		<div class="hero-text">
+			<h1>Dream the Unbelievable</h1>
+			<p>Build robots, launch catapults and crack the secret of gears – if you can dream it, you can build it here.</p>
+			<a class="join-button" href="#join">How to Join ↓</a>
+		</div>
+		<div class="hero-image">Robot photo coming soon</div>
+	</section>
+
+	<!-- How to Join: the hero's Join button jumps here -->
+	<section id="join" class="join">
+		<h2>How to Join</h2>
+		<ol>
+			<li>Talk to a parent or guardian about joining.</li>
+			<li>Ask our club mentor for a sign-up form.</li>
+			<li>Come to your first meeting and start building!</li>
+		</ol>
+		<p class="note">Meeting day, time and room: coming soon.</p>
+	</section>
 </Layout>
+
+<style>
+	html {
+		scroll-behavior: smooth;
+	}
+
+	.hero {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: 16px;
+		margin-bottom: 24px;
+	}
+	.hero-text {
+		background: #1a1a1a;
+		border: 2px solid #3a3a3a;
+		border-radius: 6px;
+		padding: 24px;
+	}
+	.hero h1 {
+		margin: 0 0 12px;
+		font-size: 44px;
+		line-height: 1.1;
+		color: #fff;
+	}
+	.hero p {
+		margin: 0 0 20px;
+		font-size: 18px;
+		line-height: 1.5;
+		color: #ccc;
+	}
+	.join-button {
+		display: inline-block;
+		padding: 12px 22px;
+		background: #fff;
+		color: #0b0b0b;
+		border-radius: 4px;
+		font-weight: bold;
+		text-decoration: none;
+	}
+	.join-button:hover {
+		background: #ddd;
+	}
+	.hero-image {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 240px;
+		background: #262626;
+		border: 2px dashed #555;
+		border-radius: 6px;
+		color: #aaa;
+		font-size: 14px;
+		text-align: center;
+	}
+
+	.join {
+		background: #1a1a1a;
+		border: 2px solid #3a3a3a;
+		border-radius: 6px;
+		padding: 24px;
+	}
+	.join h2 {
+		margin: 0 0 12px;
+		color: #fff;
+	}
+	.join ol {
+		margin: 0 0 12px;
+		padding-left: 22px;
+		line-height: 1.8;
+	}
+	.note {
+		margin: 0;
+		color: #888;
+	}
+
+	@media (max-width: 640px) {
+		.hero {
+			grid-template-columns: 1fr;
+		}
+		.hero h1 {
+			font-size: 32px;
+		}
+	}
+</style>
