@@ -1,0 +1,121 @@
+---
+// Shared layout for every page: top menu, page content, footer.
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+
+const links = [
+	{ href: '/', label: 'Home' },
+	{ href: '/gear-ratio-game', label: 'Gear Ratio Game' },
+	{ href: '/catapult-game', label: 'Catapult Game' },
+];
+
+// Highlight the menu link for the page you are on.
+const current = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{title} | Dream the Unbelievable</title>
+	</head>
+	<body>
+		<header>
+			<a class="brand" href="/">Dream the Unbelievable</a>
+			<nav>
+				{links.map((link) => (
+					<a href={link.href} aria-current={current === link.href ? 'page' : undefined}>
+						{link.label}
+					</a>
+				))}
+			</nav>
+		</header>
+
+		<main>
+			<slot />
+		</main>
+
+		<footer>
+			<p>Dream the Unbelievable · Robotics Club for creative kids</p>
+		</footer>
+	</body>
+</html>
+
+<style is:global>
+	* {
+		box-sizing: border-box;
+	}
+	body {
+		margin: 0;
+		font-family: Arial, Helvetica, sans-serif;
+		background: #0b0b0b;
+		color: #e6e6e6;
+		min-height: 100vh;
+		display: flex;
+		flex-direction: column;
+	}
+	main {
+		flex: 1;
+		width: 100%;
+		max-width: 960px;
+		margin: 0 auto;
+		padding: 24px 16px;
+	}
+	a {
+		color: #e6e6e6;
+	}
+</style>
+
+<style>
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 12px;
+		padding: 16px;
+		background: #1a1a1a;
+		border-bottom: 2px solid #3a3a3a;
+	}
+	.brand {
+		font-size: 20px;
+		font-weight: bold;
+		text-decoration: none;
+	}
+	nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	nav a {
+		padding: 8px 14px;
+		background: #262626;
+		border: 2px solid #3a3a3a;
+		border-radius: 4px;
+		text-decoration: none;
+	}
+	nav a:hover {
+		background: #333;
+	}
+	nav a[aria-current='page'] {
+		background: #444;
+		color: #fff;
+	}
+	footer {
+		padding: 16px;
+		text-align: center;
+		font-size: 14px;
+		color: #888;
+		background: #1a1a1a;
+		border-top: 2px solid #3a3a3a;
+	}
+	footer p {
+		margin: 0;
+	}
+</style>
