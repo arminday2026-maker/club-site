@@ -11,7 +11,14 @@ import Card from '../components/Card.astro';
 			<p>Build robots, launch catapults and crack the secret of gears – if you can dream it, you can build it here.</p>
 			<a class="join-button" href="#join">How to Join ↓</a>
 		</div>
-		<div class="hero-image">Robot photo coming soon</div>
+		<div class="hero-image">
+			<img
+				src="/photos/robot.webp"
+				alt="A grey and blue VEX IQ robot shaped like a T. rex, standing next to its controller"
+				width="500"
+				height="500"
+			/>
+		</div>
 	</section>
 
 	<!-- What We Do: cards like the ones in mockups/home.html -->
@@ -90,13 +97,17 @@ import Card from '../components/Card.astro';
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		min-height: 240px;
-		background: #262626;
-		border: 2px dashed #555;
+		padding: 12px;
+		background: #fff; /* matches the white background of the photo */
+		border: 2px solid #3a3a3a;
 		border-radius: 6px;
-		color: #aaa;
-		font-size: 14px;
-		text-align: center;
+	}
+	.hero-image img {
+		display: block;
+		width: 100%;
+		height: auto;
+		max-height: 300px;
+		object-fit: contain;
 	}
 
 	.what-we-do {
