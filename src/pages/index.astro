@@ -43,6 +43,18 @@ import Card from '../components/Card.astro';
 				image="/photos/robot.webp"
 				alt="A grey and blue robot shaped like a T. rex, standing next to its controller"
 			/>
+			<Card
+				title="Build as a Team"
+				description="Work with friends to turn a pile of VEX parts into a real robot."
+				image="kids-building.svg"
+				alt="Cartoon of two smiling Asian kids building a robot together at a table"
+			/>
+			<Card
+				title="Drive Your Robot"
+				description="Grab the controller, test what you built and cheer each other on."
+				image="kids-driving.svg"
+				alt="Cartoon of a smiling Asian girl driving a robot with a controller while an Asian boy cheers"
+			/>
 		</div>
 	</section>
 
@@ -125,8 +137,15 @@ import Card from '../components/Card.astro';
 	}
 	.cards {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(6, 1fr);
 		gap: 16px;
+	}
+	/* Three cards on the first row, two wider cards on the second row */
+	.cards :global(.card) {
+		grid-column: span 2;
+	}
+	.cards :global(.card:nth-child(n + 4)) {
+		grid-column: span 3;
 	}
 
 	.join {
@@ -153,6 +172,9 @@ import Card from '../components/Card.astro';
 		.hero,
 		.cards {
 			grid-template-columns: 1fr;
+		}
+		.cards :global(.card:nth-child(n)) {
+			grid-column: auto;
 		}
 		.hero h1 {
 			font-size: 32px;
