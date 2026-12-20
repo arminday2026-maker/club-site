@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Ground -->
+  <line x1="12" y1="124" x2="228" y2="124" stroke="#555" stroke-width="4" />
+  <!-- Catapult base and wheels -->
+  <rect x="24" y="100" width="80" height="12" rx="3" stroke="#e6e6e6" stroke-width="5" />
+  <circle cx="40" cy="116" r="8" stroke="#e6e6e6" stroke-width="5" />
+  <circle cx="88" cy="116" r="8" stroke="#e6e6e6" stroke-width="5" />
+  <!-- Frame -->
+  <line x1="64" y1="100" x2="64" y2="70" stroke="#e6e6e6" stroke-width="5" />
+  <!-- Throwing arm with cup -->
+  <line x1="36" y1="92" x2="96" y2="40" stroke="#e6e6e6" stroke-width="6" />
+  <path d="M90 36 q8 -10 16 0" stroke="#e6e6e6" stroke-width="5" />
+  <!-- Flight path -->
+  <path d="M104 30 Q150 -4 196 72" stroke="#e09a20" stroke-width="4" stroke-dasharray="2 10" />
+  <!-- Ball -->
+  <circle cx="150" cy="16" r="8" fill="#e09a20" />
+  <!-- Target -->
+  <circle cx="204" cy="104" r="18" stroke="#e09a20" stroke-width="5" />
+  <circle cx="204" cy="104" r="7" fill="#e09a20" />
+</svg>

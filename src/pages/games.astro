@@ -1,0 +1,49 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Card from '../components/Card.astro';
+---
+
+<Layout title="Games">
+	<h1>Games</h1>
+	<p class="intro">Pick a game and learn how real robots work while you play.</p>
+
+	<div class="cards">
+		<Card
+			title="Gear Ratio Game"
+			description="Pick two gears and see if the wheel goes faster or stronger."
+			image="/images/gears.svg"
+			alt="A small orange gear turning a big white gear"
+			href="/gear-ratio-game"
+		/>
+		<Card
+			title="Catapult Game"
+			description="Change the angle and power to launch a ball into the target."
+			image="/images/catapult.svg"
+			alt="A catapult launching a ball toward a target"
+			href="/catapult-game"
+		/>
+	</div>
+</Layout>
+
+<style>
+	h1 {
+		margin: 0 0 8px;
+		font-size: 40px;
+		color: #fff;
+	}
+	.intro {
+		margin: 0 0 24px;
+		font-size: 18px;
+		color: #ccc;
+	}
+	.cards {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 16px;
+	}
+	@media (max-width: 640px) {
+		.cards {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

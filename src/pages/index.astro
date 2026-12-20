@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Card from '../components/Card.astro';
 ---
 
 <Layout title="Home">
@@ -11,6 +12,25 @@ import Layout from '../layouts/Layout.astro';
 			<a class="join-button" href="#join">How to Join ↓</a>
 		</div>
 		<div class="hero-image">Robot photo coming soon</div>
+	</section>
+
+	<!-- What We Do: cards like the ones in mockups/home.html -->
+	<section class="what-we-do">
+		<h2>What We Do</h2>
+		<div class="cards">
+			<Card
+				title="Learn Gear Ratios"
+				description="Find out how big and small gears make a robot faster or stronger, then test it in our Gear Ratio Game."
+				image="/images/gears.svg"
+				alt="A small orange gear turning a big white gear"
+			/>
+			<Card
+				title="Launch Catapults"
+				description="Build catapults, change the angle and power, and see how far you can launch – then try our Catapult Game."
+				image="/images/catapult.svg"
+				alt="A catapult launching a ball toward a target"
+			/>
+		</div>
 	</section>
 
 	<!-- How to Join: the hero's Join button jumps here -->
@@ -79,6 +99,19 @@ import Layout from '../layouts/Layout.astro';
 		text-align: center;
 	}
 
+	.what-we-do {
+		margin-bottom: 24px;
+	}
+	.what-we-do h2 {
+		margin: 0 0 12px;
+		color: #fff;
+	}
+	.cards {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 16px;
+	}
+
 	.join {
 		background: #1a1a1a;
 		border: 2px solid #3a3a3a;
@@ -100,7 +133,8 @@ import Layout from '../layouts/Layout.astro';
 	}
 
 	@media (max-width: 640px) {
-		.hero {
+		.hero,
+		.cards {
 			grid-template-columns: 1fr;
 		}
 		.hero h1 {

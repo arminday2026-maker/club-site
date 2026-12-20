@@ -6,10 +6,11 @@ interface Props {
 
 const { title } = Astro.props;
 
+// "activeOn" lists the pages where each menu button is highlighted.
 const links = [
-	{ href: '/', label: 'Home' },
-	{ href: '/gear-ratio-game', label: 'Gear Ratio Game' },
-	{ href: '/catapult-game', label: 'Catapult Game' },
+	{ href: '/', label: 'Home', activeOn: ['/'] },
+	{ href: '/games', label: 'Games', activeOn: ['/games', '/gear-ratio-game', '/catapult-game'] },
+	{ href: '/#join', label: 'Join', activeOn: [] },
 ];
 
 // Highlight the menu link for the page you are on.
@@ -30,7 +31,7 @@ const current = Astro.url.pathname.replace(/\/$/, '') || '/';
 			<a class="brand" href="/">Dream the Unbelievable</a>
 			<nav>
 				{links.map((link) => (
-					<a href={link.href} aria-current={current === link.href ? 'page' : undefined}>
+					<a href={link.href} aria-current={link.activeOn.includes(current) ? 'page' : undefined}>
 						{link.label}
 					</a>
 				))}
