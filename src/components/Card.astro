@@ -1,7 +1,10 @@
 ---
 // A card with a picture, a title and a short description.
 // Styled like the "What We Do" cards in mockups/home.html.
+// "image" is the name of a picture in src/images, like "gears.svg".
 // Optional: give it an href (and buttonText) to show a button at the bottom.
+import WebpImage from './WebpImage.astro';
+
 interface Props {
 	title: string;
 	description: string;
@@ -15,7 +18,7 @@ const { title, description, image, alt, href, buttonText = 'Play →' } = Astro.
 ---
 
 <article class="card">
-	<img src={image} alt={alt} />
+	<WebpImage src={image} alt={alt} class="card-image" />
 	<h3>{title}</h3>
 	<p>{description}</p>
 	{href && <a class="card-button" href={href}>{buttonText}</a>}
@@ -30,7 +33,7 @@ const { title, description, image, alt, href, buttonText = 'Play →' } = Astro.
 		border-radius: 6px;
 		padding: 16px;
 	}
-	img {
+	.card :global(.card-image) {
 		display: block;
 		width: 100%;
 		height: 140px;

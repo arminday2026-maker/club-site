@@ -1,0 +1,20 @@
+---
+// Shows any picture as a WebP under 200 KB.
+// 1. Put your picture in src/images (JPG, PNG, GIF, SVG, TIFF, AVIF or WebP).
+// 2. Use it: <WebpImage src="robot.png" alt="Our robot" />
+import { listImages } from '../lib/webp.js';
+
+interface Props {
+	src: string;
+	alt: string;
+	class?: string;
+}
+
+const { src, alt, class: className } = Astro.props;
+
+if (!listImages().includes(src)) {
+	throw new Error(`No picture called "${src}" in src/images. Check the spelling and the ending, like .png or .jpg.`);
+}
+---
+
+<img src={`/webp/${encodeURIComponent(src)}.webp`} alt={alt} class={className} loading="lazy" />
