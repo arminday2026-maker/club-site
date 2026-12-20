@@ -12,9 +12,15 @@ interface Props {
 
 const { src, alt, class: className } = Astro.props;
 
-if (!listImages().includes(src)) {
+// A src that starts with "/" (like "/photos/robot.webp") is already in the public folder.
+// It is shown as it is, without converting.
+const isPublic = src.startsWith('/');
+
+if (!isPublic && !listImages().includes(src)) {
 	throw new Error(`No picture called "${src}" in src/images. Check the spelling and the ending, like .png or .jpg.`);
 }
+
+const url = isPublic ? src : `/webp/${encodeURIComponent(src)}.webp`;
 ---
 
-<img src={`/webp/${encodeURIComponent(src)}.webp`} alt={alt} class={className} loading="lazy" />
+<img src={url} alt={alt} class={className} loading="lazy" />

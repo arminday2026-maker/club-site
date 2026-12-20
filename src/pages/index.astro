@@ -37,6 +37,12 @@ import Card from '../components/Card.astro';
 				image="catapult.svg"
 				alt="A catapult launching a ball toward a target"
 			/>
+			<Card
+				title="Build Night"
+				description="We build a new robot every month."
+				image="/photos/robot.webp"
+				alt="A grey and blue robot shaped like a T. rex, standing next to its controller"
+			/>
 		</div>
 	</section>
 
@@ -119,7 +125,7 @@ import Card from '../components/Card.astro';
 	}
 	.cards {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(3, 1fr);
 		gap: 16px;
 	}
 
