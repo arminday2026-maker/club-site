@@ -63,11 +63,18 @@
 <script>
 	const WIDTH = 800;
 	const GROUND = 300; // y position of the ground
-	const PIVOT = { x: 70, y: GROUND - 34 }; // where the catapult arm turns
-	const ARM = 52; // arm length
+	const PIVOT = { x: 100, y: GROUND - 88 }; // where the catapult arm turns (top of the tower)
+	const ARM = 66; // arm length
 	const GRAVITY = 400; // pixels per second per second
-	const HIT_RANGE = 22; // how close counts as a hit (in pixels / cm)
+	const HIT_RANGE = 22; // how close counts as a hit (in pixels)
 	const TRIES = 5;
+
+	// Real size: a VEX IQ competition field is 8 feet (about 244 cm) long,
+	// made of 1-foot foam tiles. The game area is the whole field.
+	const FIELD_CM = 244;
+	const TILE_PX = WIDTH / 8; // one 1-foot tile
+	const toCm = (px: number) => Math.round((px * FIELD_CM) / WIDTH);
+	const toPx = (cm: number) => (cm * WIDTH) / FIELD_CM;
 
 	function setupGame(root: HTMLElement) {
 		const $ = <T extends Element>(selector: string) => root.querySelector(selector) as T;
@@ -138,14 +145,24 @@
 
 			drawLevelUpField();
 
-			// Distance marks every 100 cm
-			ctx.fillStyle = '#ddd';
-			ctx.font = '12px Arial, Helvetica, sans-serif';
+			// Distance from the robot, marked every 25 cm (real field distances)
+			ctx.fillStyle = '#222';
+			ctx.font = 'bold 12px Arial, Helvetica, sans-serif';
 			ctx.textAlign = 'center';
-			for (let x = 100; x < WIDTH; x += 100) {
-				ctx.fillRect(PIVOT.x + x - 1, GROUND + 4, 2, 8);
-				if (PIVOT.x + x < WIDTH - 10) ctx.fillText(`${x} cm`, PIVOT.x + x, GROUND + 26);
+			for (let cm = 25; PIVOT.x + toPx(cm) < WIDTH - 8; cm += 25) {
+				const x = PIVOT.x + toPx(cm);
+				ctx.fillRect(x - 1, GROUND + 4, 2, cm % 50 === 0 ? 10 : 6);
+				if (cm % 50 === 0) {
+					ctx.fillStyle = '#d4d7d6'; // keeps the tile lines from crossing the number
+					ctx.fillRect(x - 24, GROUND + 15, 48, 18);
+					ctx.fillStyle = '#222';
+					ctx.fillText(`${cm} cm`, x, GROUND + 28);
+				}
 			}
+			ctx.fillStyle = '#9aa1a8';
+			ctx.font = '12px Arial, Helvetica, sans-serif';
+			ctx.textAlign = 'left';
+			ctx.fillText('VEX IQ field: 8 ft (244 cm) long', 10, 18);
 
 			// Target
 			ctx.fillStyle = '#e09a20';
@@ -192,37 +209,88 @@
 				ctx.setLineDash([]);
 			}
 
-			// Catapult: wheels, base, frame, arm
-			ctx.fillStyle = '#9aa1a8';
-			ctx.fillRect(PIVOT.x - 46, GROUND - 22, 92, 10);
-			ctx.fillStyle = '#2a2d31';
-			for (const wx of [PIVOT.x - 32, PIVOT.x + 32]) {
-				ctx.beginPath();
-				ctx.arc(wx, GROUND - 9, 9, 0, Math.PI * 2);
-				ctx.fill();
-			}
-			ctx.strokeStyle = '#c3c8cd';
-			ctx.lineWidth = 6;
-			ctx.lineCap = 'round';
-			ctx.beginPath();
-			ctx.moveTo(PIVOT.x, GROUND - 20);
-			ctx.lineTo(PIVOT.x, PIVOT.y);
-			ctx.stroke();
-			const tip = armTip(armAngle);
-			const tail = armTip(armAngle + 180);
-			ctx.strokeStyle = '#e6e6e6';
-			ctx.beginPath();
-			ctx.moveTo((PIVOT.x + tail.x) / 2, (PIVOT.y + tail.y) / 2);
-			ctx.lineTo(tip.x, tip.y);
-			ctx.stroke();
-			ctx.fillStyle = '#2f9bd6';
-			ctx.beginPath();
-			ctx.arc(PIVOT.x, PIVOT.y, 5, 0, Math.PI * 2);
-			ctx.fill();
+			drawRobot();
 
 			// Yellow bean bag (sits in the cup until launched)
 			const b = ball ?? armTip(armAngle);
 			drawBeanBag(b.x, b.y - (ball ? 0 : 6), '#f2c230', 1);
+		}
+
+		// A VEX IQ beam: dark plastic with a row of blue-ringed holes.
+		function drawBeam(x1: number, y1: number, x2: number, y2: number, width: number) {
+			ctx.lineCap = 'round';
+			for (const [color, w] of [['#6a7178', width + 2], ['#1d1f22', width]] as const) {
+				ctx.strokeStyle = color; // grey outline first, so black beams show on dark backgrounds
+				ctx.lineWidth = w;
+				ctx.beginPath();
+				ctx.moveTo(x1, y1);
+				ctx.lineTo(x2, y2);
+				ctx.stroke();
+			}
+			const length = Math.hypot(x2 - x1, y2 - y1);
+			const holes = Math.max(1, Math.floor(length / 9));
+			ctx.fillStyle = '#2f9bd6';
+			for (let i = 0; i <= holes; i++) {
+				const t = holes === 0 ? 0 : i / holes;
+				ctx.beginPath();
+				ctx.arc(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 1.8, 0, Math.PI * 2);
+				ctx.fill();
+			}
+		}
+
+		// A competition-style VEX IQ catapult robot, drawn at real size (about 45 cm long):
+		// black and dark grey beams with blue pins and a tall tower, sitting in the
+		// starting spot at the left of the field.
+		function drawRobot() {
+			const left = PIVOT.x - 86;
+			const right = PIVOT.x + 60;
+			const deck = GROUND - 34; // top of the drive base
+
+			// Wheels: black tires with grey hubs
+			for (const wx of [left + 16, (left + right) / 2, right - 16]) {
+				ctx.fillStyle = '#111';
+				ctx.beginPath();
+				ctx.arc(wx, GROUND - 13, 13, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.fillStyle = '#7d848c';
+				ctx.beginPath();
+				ctx.arc(wx, GROUND - 13, 5, 0, Math.PI * 2);
+				ctx.fill();
+			}
+
+			// Drive base
+			ctx.fillStyle = '#2b2e33';
+			ctx.fillRect(left, deck, right - left, 14);
+			drawBeam(left + 4, deck + 7, right - 4, deck + 7, 7);
+
+			// Brain on the back, with its screen
+			ctx.fillStyle = '#e6e6e6';
+			ctx.fillRect(left + 4, deck - 24, 34, 24);
+			ctx.fillStyle = '#2f9bd6';
+			ctx.fillRect(left + 9, deck - 19, 18, 10);
+
+			// Tall tower holding the arm
+			drawBeam(PIVOT.x - 26, deck, PIVOT.x, PIVOT.y, 7);
+			drawBeam(PIVOT.x + 26, deck, PIVOT.x, PIVOT.y, 7);
+			drawBeam(PIVOT.x - 16, deck - 26, PIVOT.x + 16, deck - 26, 5);
+
+			// Rubber bands from the front of the base to the arm
+			const tip = armTip(armAngle);
+			const tail = armTip(armAngle + 180);
+			const tailMid = { x: (PIVOT.x + tail.x) / 2, y: (PIVOT.y + tail.y) / 2 };
+			ctx.strokeStyle = '#c0392b';
+			ctx.lineWidth = 2.5;
+			ctx.beginPath();
+			ctx.moveTo(right - 12, deck);
+			ctx.lineTo((PIVOT.x + tip.x) / 2, (PIVOT.y + tip.y) / 2);
+			ctx.stroke();
+
+			// Throwing arm with a cup at the end
+			drawBeam(tailMid.x, tailMid.y, tip.x, tip.y, 8);
+			ctx.fillStyle = '#7d848c';
+			ctx.beginPath();
+			ctx.arc(PIVOT.x, PIVOT.y, 6, 0, Math.PI * 2);
+			ctx.fill();
 		}
 
 		function drawBeanBag(x: number, y: number, color: string, alpha: number) {
@@ -262,31 +330,38 @@
 			ctx.fillStyle = '#15171a';
 			ctx.fillRect(0, 0, WIDTH, GROUND);
 
-			// Back perimeter wall with posts
-			ctx.fillStyle = '#7d848c';
-			ctx.fillRect(0, GROUND - 46, WIDTH, 46);
-			ctx.fillStyle = '#a9afb5';
-			ctx.fillRect(0, GROUND - 50, WIDTH, 6);
-			ctx.fillStyle = '#6a7178';
-			for (let x = 40; x < WIDTH; x += 120) ctx.fillRect(x, GROUND - 46, 6, 46);
+			// Back perimeter wall (light grey plastic) with posts
+			ctx.fillStyle = '#b9bec3';
+			ctx.fillRect(0, GROUND - 34, WIDTH, 34);
+			ctx.fillStyle = '#dfe2e5';
+			ctx.fillRect(0, GROUND - 38, WIDTH, 5);
+			ctx.fillStyle = '#9aa1a8';
+			for (let x = TILE_PX; x < WIDTH; x += TILE_PX * 2) ctx.fillRect(x - 2, GROUND - 34, 4, 34);
 
-			// Wall structure that robots drive under
-			ctx.fillStyle = '#c3c8cd';
-			ctx.fillRect(452, GROUND - 92, 10, 92);
-			ctx.fillRect(552, GROUND - 92, 10, 92);
-			ctx.fillRect(446, GROUND - 100, 122, 12);
+			// Yellow wall structure that robots drive under
+			ctx.fillStyle = '#3a3d42';
+			ctx.fillRect(444, GROUND - 8, 22, 8);
+			ctx.fillRect(548, GROUND - 8, 22, 8);
+			ctx.fillStyle = '#f2c230';
+			ctx.fillRect(449, GROUND - 96, 12, 88);
+			ctx.fillRect(553, GROUND - 96, 12, 88);
+			ctx.fillRect(443, GROUND - 104, 128, 12);
+			ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+			ctx.fillRect(457, GROUND - 96, 4, 88);
+			ctx.fillRect(561, GROUND - 96, 4, 88);
 
 			// Blue and red Pyramid Goals
 			drawPyramid(330, '#1f5fae', '#3b7fd1');
 			drawPyramid(700, '#b3261e', '#d6473d');
 
-			// Field tiles with seams
-			ctx.fillStyle = '#4c5157';
+			// Light grey foam tiles, one every foot, with dark seams like the real field
+			ctx.fillStyle = '#d4d7d6';
 			ctx.fillRect(0, GROUND, WIDTH, canvas.height - GROUND);
-			ctx.fillStyle = '#5c6269';
+			ctx.fillStyle = '#eceeed';
 			ctx.fillRect(0, GROUND, WIDTH, 4);
-			ctx.fillStyle = '#41454b';
-			for (let x = 60; x < WIDTH; x += 60) ctx.fillRect(x, GROUND + 4, 2, canvas.height - GROUND);
+			ctx.fillStyle = '#2b2d30';
+			ctx.fillRect(0, GROUND - 1, WIDTH, 2);
+			for (let x = TILE_PX; x < WIDTH; x += TILE_PX) ctx.fillRect(x - 1.5, GROUND, 3, canvas.height - GROUND);
 
 			// Bean bags waiting on the field
 			drawBeanBag(190, GROUND - 6, '#d6473d', 0.8);
@@ -316,9 +391,9 @@
 			} else if (landX > WIDTH) {
 				message = 'Way too far – it flew off the field!';
 			} else if (miss < 0) {
-				message = `Too short by ${-miss} cm`;
+				message = `Too short by ${toCm(-miss)} cm`;
 			} else {
-				message = `Too far by ${miss} cm`;
+				message = `Too far by ${toCm(miss)} cm`;
 			}
 
 			if (tries >= TRIES) {
