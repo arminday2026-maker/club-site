@@ -1,13 +1,14 @@
 ---
 // The Catapult Game (an "alive" part of the site).
-// Pick a launch angle and power, then launch the ball at the target.
+// Pick a launch angle and VEX IQ rubber bands, then launch the bean bag at the target.
+// A #64 band is thicker than a #32 band, so it counts as 2 power instead of 1.
 // You get 5 tries per round: hit the target as many times as you can.
 ---
 
 <section class="game" data-catapult-game>
 	<span class="label">⚡ Alive part – the game</span>
 
-	<canvas width="800" height="340" data-canvas role="img" aria-label="A catapult on the left and a target on the ground to the right."></canvas>
+	<canvas width="800" height="340" data-canvas role="img" aria-label="A catapult on the left of a Level Up style field, with a blue and a red Pyramid Goal, a wall structure, bean bags, and a target on the ground."></canvas>
 
 	<div class="controls">
 		<label>
@@ -15,11 +16,25 @@
 			<input type="range" min="15" max="75" step="5" value="45" data-angle-input />
 			<span class="readout" data-angle-out>45°</span>
 		</label>
-		<label>
-			<strong>Power (rubber bands)</strong>
-			<input type="range" min="1" max="10" step="1" value="5" data-power-input />
-			<span class="readout" data-power-out>5 bands</span>
-		</label>
+		<fieldset class="bands">
+			<legend><strong>VEX IQ rubber bands</strong></legend>
+			<div class="band-types">
+				<label class="band-type">
+					<input type="radio" name="band-type" value="32" checked data-band-type />
+					<span>#32 <small>thin</small></span>
+				</label>
+				<label class="band-type">
+					<input type="radio" name="band-type" value="64" data-band-type />
+					<span>#64 <small>thick</small></span>
+				</label>
+			</div>
+			<label>
+				<span class="sr-only">How many bands</span>
+				<input type="range" min="1" max="5" step="1" value="5" data-count-input />
+			</label>
+			<span class="readout" data-power-out>5 × #32 bands</span>
+			<span class="band-info" data-band-info>#32: thin, 1/8 in wide · Power 5</span>
+		</fieldset>
 		<div>
 			<button type="button" class="button primary" data-launch>Launch! 🚀</button>
 		</div>
@@ -59,7 +74,21 @@
 		const canvas = $<HTMLCanvasElement>('[data-canvas]');
 		const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 		const angleInput = $<HTMLInputElement>('[data-angle-input]');
-		const powerInput = $<HTMLInputElement>('[data-power-input]');
+		const countInput = $<HTMLInputElement>('[data-count-input]');
+		const bandTypeInputs = root.querySelectorAll<HTMLInputElement>('[data-band-type]');
+
+		// The two VEX IQ rubber band sizes. Thick bands pull harder.
+		const BANDS: Record<string, { name: string; about: string; power: number }> = {
+			'32': { name: '#32', about: 'thin, 1/8 in wide', power: 1 },
+			'64': { name: '#64', about: 'thick, 1/4 in wide', power: 2 },
+		};
+		function band() {
+			const checked = [...bandTypeInputs].find((input) => input.checked);
+			return BANDS[checked?.value ?? '32'];
+		}
+		function power() {
+			return Number(countInput.value) * band().power; // 1 to 10
+		}
 		const launchButton = $<HTMLButtonElement>('[data-launch]');
 
 		let targetX = newTarget();
@@ -96,7 +125,7 @@
 			return Number(angleInput.value);
 		}
 		function speed() {
-			return 200 + 34 * Number(powerInput.value);
+			return 200 + 34 * power();
 		}
 
 		function armTip(degrees: number) {
@@ -107,16 +136,10 @@
 		function draw() {
 			ctx.clearRect(0, 0, WIDTH, canvas.height);
 
-			// Sky and ground
-			ctx.fillStyle = '#111';
-			ctx.fillRect(0, 0, WIDTH, GROUND);
-			ctx.fillStyle = '#3a3a3a';
-			ctx.fillRect(0, GROUND, WIDTH, canvas.height - GROUND);
-			ctx.fillStyle = '#555';
-			ctx.fillRect(0, GROUND, WIDTH, 4);
+			drawLevelUpField();
 
 			// Distance marks every 100 cm
-			ctx.fillStyle = '#777';
+			ctx.fillStyle = '#ddd';
 			ctx.font = '12px Arial, Helvetica, sans-serif';
 			ctx.textAlign = 'center';
 			for (let x = 100; x < WIDTH; x += 100) {
@@ -197,12 +220,80 @@
 			ctx.arc(PIVOT.x, PIVOT.y, 5, 0, Math.PI * 2);
 			ctx.fill();
 
-			// Ball (sits in the cup until launched)
+			// Yellow bean bag (sits in the cup until launched)
 			const b = ball ?? armTip(armAngle);
-			ctx.fillStyle = '#e09a20';
+			drawBeanBag(b.x, b.y - (ball ? 0 : 6), '#f2c230', 1);
+		}
+
+		function drawBeanBag(x: number, y: number, color: string, alpha: number) {
+			ctx.globalAlpha = alpha;
+			ctx.fillStyle = color;
 			ctx.beginPath();
-			ctx.arc(b.x, b.y - (ball ? 0 : 6), 7, 0, Math.PI * 2);
+			ctx.roundRect(x - 8, y - 6, 16, 12, 4);
 			ctx.fill();
+			ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+			ctx.lineWidth = 1.5;
+			ctx.beginPath();
+			ctx.moveTo(x - 5, y);
+			ctx.lineTo(x + 5, y);
+			ctx.stroke();
+			ctx.globalAlpha = 1;
+		}
+
+		// A stepped Pyramid Goal with 4 levels (L1 at the bottom, L4 on top).
+		function drawPyramid(x: number, main: string, light: string) {
+			ctx.globalAlpha = 0.85;
+			for (let level = 0; level < 4; level++) {
+				const w = 120 - level * 26;
+				const top = GROUND - 22 * (level + 1);
+				ctx.fillStyle = level % 2 === 0 ? main : light;
+				ctx.fillRect(x - w / 2, top, w, 22);
+				ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+				ctx.font = 'bold 11px Arial, Helvetica, sans-serif';
+				ctx.textAlign = 'left';
+				ctx.fillText(`L${level + 1}`, x - w / 2 + 4, top + 15);
+			}
+			ctx.globalAlpha = 1;
+		}
+
+		// Background inspired by the VEX IQ 2026-27 "Level Up" field.
+		function drawLevelUpField() {
+			// Arena behind the field
+			ctx.fillStyle = '#15171a';
+			ctx.fillRect(0, 0, WIDTH, GROUND);
+
+			// Back perimeter wall with posts
+			ctx.fillStyle = '#7d848c';
+			ctx.fillRect(0, GROUND - 46, WIDTH, 46);
+			ctx.fillStyle = '#a9afb5';
+			ctx.fillRect(0, GROUND - 50, WIDTH, 6);
+			ctx.fillStyle = '#6a7178';
+			for (let x = 40; x < WIDTH; x += 120) ctx.fillRect(x, GROUND - 46, 6, 46);
+
+			// Wall structure that robots drive under
+			ctx.fillStyle = '#c3c8cd';
+			ctx.fillRect(452, GROUND - 92, 10, 92);
+			ctx.fillRect(552, GROUND - 92, 10, 92);
+			ctx.fillRect(446, GROUND - 100, 122, 12);
+
+			// Blue and red Pyramid Goals
+			drawPyramid(330, '#1f5fae', '#3b7fd1');
+			drawPyramid(700, '#b3261e', '#d6473d');
+
+			// Field tiles with seams
+			ctx.fillStyle = '#4c5157';
+			ctx.fillRect(0, GROUND, WIDTH, canvas.height - GROUND);
+			ctx.fillStyle = '#5c6269';
+			ctx.fillRect(0, GROUND, WIDTH, 4);
+			ctx.fillStyle = '#41454b';
+			for (let x = 60; x < WIDTH; x += 60) ctx.fillRect(x, GROUND + 4, 2, canvas.height - GROUND);
+
+			// Bean bags waiting on the field
+			drawBeanBag(190, GROUND - 6, '#d6473d', 0.8);
+			drawBeanBag(205, GROUND - 6, '#3b7fd1', 0.8);
+			drawBeanBag(420, GROUND - 6, '#f2c230', 0.8);
+			drawBeanBag(600, GROUND - 6, '#d6473d', 0.8);
+			drawBeanBag(770, GROUND - 6, '#3b7fd1', 0.8);
 		}
 
 		function updateStats(message?: string) {
@@ -302,10 +393,14 @@
 			$('[data-angle-out]').textContent = `${angle()}°`;
 			if (!flying) draw();
 		});
-		powerInput.addEventListener('input', () => {
-			const n = Number(powerInput.value);
-			$('[data-power-out]').textContent = `${n} band${n === 1 ? '' : 's'}`;
-		});
+		function showBands() {
+			const n = Number(countInput.value);
+			const b = band();
+			$('[data-power-out]').textContent = `${n} × ${b.name} band${n === 1 ? '' : 's'}`;
+			$('[data-band-info]').textContent = `${b.name}: ${b.about} · Power ${power()}`;
+		}
+		countInput.addEventListener('input', showBands);
+		bandTypeInputs.forEach((input) => input.addEventListener('change', showBands));
 		launchButton.addEventListener('click', launch);
 
 		updateStats();
@@ -346,6 +441,65 @@
 	}
 	.controls label {
 		display: block;
+	}
+	.bands {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+	.bands legend {
+		padding: 0;
+		margin-bottom: 8px;
+	}
+	.band-types {
+		display: flex;
+		gap: 8px;
+	}
+	.band-type {
+		flex: 1;
+		cursor: pointer;
+	}
+	.band-type input {
+		position: absolute;
+		opacity: 0;
+	}
+	.band-type span {
+		display: block;
+		padding: 6px 10px;
+		background: #262626;
+		border: 2px solid #3a3a3a;
+		border-radius: 4px;
+		text-align: center;
+		font-weight: bold;
+		color: #ddd;
+	}
+	.band-type small {
+		font-weight: normal;
+		color: #aaa;
+	}
+	.band-type input:checked + span {
+		background: #2e2412;
+		border-color: #e09a20;
+		color: #fff;
+	}
+	.band-type input:focus-visible + span {
+		outline: 2px solid #fff;
+		outline-offset: 2px;
+	}
+	.band-info {
+		display: block;
+		margin-top: 6px;
+		font-size: 13px;
+		color: #aaa;
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 	input[type='range'] {
 		display: block;
