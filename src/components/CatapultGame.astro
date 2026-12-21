@@ -308,14 +308,14 @@
 			ctx.globalAlpha = 1;
 		}
 
-		// A stepped Pyramid Goal with 4 levels (L1 at the bottom, L4 on top).
+		// A stepped Pyramid Goal with 3 levels (L1 at the bottom, L3 on top).
 		function drawPyramid(x: number, main: string, light: string) {
 			ctx.globalAlpha = 0.85;
-			for (let level = 0; level < 4; level++) {
-				const w = 120 - level * 26;
-				const top = GROUND - 22 * (level + 1);
+			for (let level = 0; level < 3; level++) {
+				const w = 120 - level * 32;
+				const top = GROUND - 24 * (level + 1);
 				ctx.fillStyle = level % 2 === 0 ? main : light;
-				ctx.fillRect(x - w / 2, top, w, 22);
+				ctx.fillRect(x - w / 2, top, w, 24);
 				ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
 				ctx.font = 'bold 11px Arial, Helvetica, sans-serif';
 				ctx.textAlign = 'left';
