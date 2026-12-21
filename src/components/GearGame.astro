@@ -1,0 +1,398 @@
+---
+// The Gear Ratio Game (an "alive" part of the site).
+// Pick a driver gear (on the motor) and a driven gear (on the wheel),
+// watch them spin, and solve 5 gear challenges.
+---
+
+<section class="game" data-gear-game>
+	<span class="label">⚡ Alive part – the game</span>
+
+	<div class="layout">
+		<div class="stage">
+			<svg viewBox="0 0 600 300" role="img" aria-label="Two gears meshing. The orange gear is on the motor, the white gear is on the wheel.">
+				<g data-driver></g>
+				<g data-driven></g>
+				<text data-driver-label class="gear-label" y="292">Motor</text>
+				<text data-driven-label class="gear-label" y="292">Wheel</text>
+			</svg>
+		</div>
+
+		<div class="controls">
+			<label>
+				<strong>Driver gear (motor)</strong>
+				<input type="range" min="0" max="4" step="1" value="0" data-driver-input />
+				<span class="readout" data-driver-out>12 teeth</span>
+			</label>
+			<label>
+				<strong>Driven gear (wheel)</strong>
+				<input type="range" min="0" max="4" step="1" value="2" data-driven-input />
+				<span class="readout" data-driven-out>36 teeth</span>
+			</label>
+			<div>
+				<strong>Gear ratio</strong><br />
+				<span class="readout" data-ratio>3 : 1</span>
+			</div>
+			<div>
+				<strong>Result</strong><br />
+				<span class="readout" data-result aria-live="polite">Slower but stronger</span>
+			</div>
+			<button type="button" class="button" data-spin>Spin! ⚙️</button>
+		</div>
+	</div>
+
+	<div class="challenge">
+		<div class="challenge-card">
+			<span class="small">Challenge <span data-round>1</span> of 5</span>
+			<p class="challenge-text" data-challenge>…</p>
+			<button type="button" class="button primary" data-check>Check my gears</button>
+			<p class="feedback" data-feedback aria-live="polite"></p>
+		</div>
+		<div class="stat">
+			<span class="small">Score</span>
+			<span class="big" data-score>0 / 5</span>
+		</div>
+		<div class="stat">
+			<span class="small">Best score</span>
+			<span class="big" data-best>–</span>
+		</div>
+	</div>
+</section>
+
+<script>
+	// VEX IQ gear sizes (number of teeth)
+	const SIZES = [12, 24, 36, 48, 60];
+	const SCALE = 2; // pixels of gear radius per tooth
+	const CENTER_Y = 145;
+	const MOTOR_SPEED = 90; // degrees per second for the motor gear
+
+	const CHALLENGES = [
+		{ text: 'Make the wheel 3× slower, but stronger.', ratio: 3 },
+		{ text: 'Make the wheel 2× faster.', ratio: 1 / 2 },
+		{ text: 'Make the wheel turn at the same speed as the motor.', ratio: 1 },
+		{ text: 'Make the wheel 5× stronger – maximum power!', ratio: 5 },
+		{ text: 'Make the wheel 3× faster.', ratio: 1 / 3 },
+		{ text: 'Make the wheel 2× slower, but stronger.', ratio: 2 },
+		{ text: 'Make the wheel 4× stronger.', ratio: 4 },
+		{ text: 'Make the wheel as fast as possible.', ratio: 1 / 5 },
+	];
+
+	function gcd(a: number, b: number): number {
+		return b === 0 ? a : gcd(b, a % b);
+	}
+
+	function shuffle<T>(list: T[]): T[] {
+		const copy = [...list];
+		for (let i = copy.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[copy[i], copy[j]] = [copy[j], copy[i]];
+		}
+		return copy;
+	}
+
+	// Draws the outline of a gear with "teeth" bumps, centered on (0, 0).
+	function gearPath(teeth: number): string {
+		const r = teeth * SCALE;
+		const outer = r + 4;
+		const inner = r - 4;
+		const step = (Math.PI * 2) / teeth;
+		const points: string[] = [];
+		for (let i = 0; i < teeth; i++) {
+			const a = i * step;
+			for (const [angle, radius] of [
+				[a - step * 0.3, inner],
+				[a - step * 0.16, outer],
+				[a + step * 0.16, outer],
+				[a + step * 0.3, inner],
+			]) {
+				points.push(`${(Math.cos(angle) * radius).toFixed(2)},${(Math.sin(angle) * radius).toFixed(2)}`);
+			}
+		}
+		return `M${points.join('L')}Z`;
+	}
+
+	function drawGear(group: SVGGElement, teeth: number, fill: string, stroke: string) {
+		const r = teeth * SCALE;
+		group.innerHTML = `
+			<path d="${gearPath(teeth)}" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+			<circle r="${Math.max(r - 14, 8)}" fill="none" stroke="${stroke}" stroke-width="2" opacity="0.5" />
+			<circle cx="${r - 12}" r="4" fill="${stroke}" />
+			<rect x="-5" y="-5" width="10" height="10" fill="#111" />`;
+	}
+
+	function setupGame(root: HTMLElement) {
+		const $ = <T extends Element>(selector: string) => root.querySelector(selector) as T;
+		const driverGroup = $<SVGGElement>('[data-driver]');
+		const drivenGroup = $<SVGGElement>('[data-driven]');
+		const driverLabel = $<SVGTextElement>('[data-driver-label]');
+		const drivenLabel = $<SVGTextElement>('[data-driven-label]');
+		const driverInput = $<HTMLInputElement>('[data-driver-input]');
+		const drivenInput = $<HTMLInputElement>('[data-driven-input]');
+		const spinButton = $<HTMLButtonElement>('[data-spin]');
+		const checkButton = $<HTMLButtonElement>('[data-check]');
+
+		let driverTeeth = 12;
+		let drivenTeeth = 36;
+		let driverX = 0;
+		let drivenX = 0;
+		let angle = 0; // how far the motor gear has turned, in degrees
+		let spinning = false;
+		let lastTime = 0;
+
+		let challenges = shuffle(CHALLENGES).slice(0, 5);
+		let round = 0;
+		let score = 0;
+		let roundOver = false;
+
+		function readBest(): number | null {
+			try {
+				const saved = localStorage.getItem('gear-game-best');
+				return saved === null ? null : Number(saved);
+			} catch {
+				return null;
+			}
+		}
+		function saveBest(value: number) {
+			try {
+				localStorage.setItem('gear-game-best', String(value));
+			} catch {
+				/* the score just won't be remembered */
+			}
+		}
+
+		function placeGears() {
+			const r1 = driverTeeth * SCALE;
+			const r2 = drivenTeeth * SCALE;
+			driverX = 300 - (r1 + r2) / 2;
+			drivenX = driverX + r1 + r2;
+			driverLabel.setAttribute('x', String(driverX));
+			drivenLabel.setAttribute('x', String(drivenX));
+			driverLabel.setAttribute('y', String(CENTER_Y + r1 + 24));
+			drivenLabel.setAttribute('y', String(CENTER_Y + r2 + 24));
+		}
+
+		function turnGears() {
+			// The wheel gear turns the other way, and slower or faster depending on the teeth.
+			const drivenAngle = 180 + 180 / drivenTeeth - (angle * driverTeeth) / drivenTeeth;
+			driverGroup.setAttribute('transform', `translate(${driverX} ${CENTER_Y}) rotate(${angle})`);
+			drivenGroup.setAttribute('transform', `translate(${drivenX} ${CENTER_Y}) rotate(${drivenAngle})`);
+		}
+
+		function update() {
+			driverTeeth = SIZES[Number(driverInput.value)];
+			drivenTeeth = SIZES[Number(drivenInput.value)];
+			drawGear(driverGroup, driverTeeth, '#e09a20', '#7a4f08');
+			drawGear(drivenGroup, drivenTeeth, '#e6e6e6', '#555');
+			placeGears();
+			turnGears();
+
+			const ratio = drivenTeeth / driverTeeth;
+			const d = gcd(drivenTeeth, driverTeeth);
+			$('[data-driver-out]').textContent = `${driverTeeth} teeth`;
+			$('[data-driven-out]').textContent = `${drivenTeeth} teeth`;
+			$('[data-ratio]').textContent = `${drivenTeeth / d} : ${driverTeeth / d}`;
+
+			const times = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, ''));
+			let result = 'Same speed, same strength';
+			if (ratio > 1) result = `${times(ratio)}× slower, ${times(ratio)}× stronger`;
+			if (ratio < 1) result = `${times(1 / ratio)}× faster, but weaker`;
+			$('[data-result]').textContent = result;
+		}
+
+		function frame(time: number) {
+			if (!spinning) return;
+			if (lastTime) angle += (MOTOR_SPEED * (time - lastTime)) / 1000;
+			lastTime = time;
+			turnGears();
+			requestAnimationFrame(frame);
+		}
+
+		function showChallenge() {
+			$('[data-round]').textContent = String(round + 1);
+			$('[data-challenge]').textContent = challenges[round].text;
+			$('[data-score]').textContent = `${score} / 5`;
+			const best = readBest();
+			$('[data-best]').textContent = best === null ? '–' : `${best} / 5`;
+		}
+
+		function check() {
+			const feedback = $('[data-feedback]');
+			if (roundOver) {
+				challenges = shuffle(CHALLENGES).slice(0, 5);
+				round = 0;
+				score = 0;
+				roundOver = false;
+				checkButton.textContent = 'Check my gears';
+				feedback.textContent = '';
+				showChallenge();
+				return;
+			}
+
+			const goal = challenges[round].ratio;
+			const ratio = drivenTeeth / driverTeeth;
+			if (Math.abs(ratio - goal) < 0.001) {
+				score++;
+				feedback.textContent = '✅ Correct! Nice gearing.';
+			} else {
+				const hint = goal > ratio ? 'Try a bigger wheel gear or a smaller motor gear.' : 'Try a smaller wheel gear or a bigger motor gear.';
+				feedback.textContent = `❌ Not quite. ${hint}`;
+			}
+
+			round++;
+			if (round < 5) {
+				showChallenge();
+				return;
+			}
+
+			// End of the round
+			roundOver = true;
+			$('[data-score]').textContent = `${score} / 5`;
+			const best = readBest();
+			if (best === null || score > best) saveBest(score);
+			$('[data-best]').textContent = `${Math.max(score, best ?? 0)} / 5`;
+			$('[data-round]').textContent = '5';
+			$('[data-challenge]').textContent = `Round over! You got ${score} out of 5.`;
+			checkButton.textContent = 'Play again';
+		}
+
+		driverInput.addEventListener('input', update);
+		drivenInput.addEventListener('input', update);
+		spinButton.addEventListener('click', () => {
+			spinning = !spinning;
+			spinButton.textContent = spinning ? 'Stop ⏹' : 'Spin! ⚙️';
+			lastTime = 0;
+			if (spinning) requestAnimationFrame(frame);
+		});
+		checkButton.addEventListener('click', check);
+
+		update();
+		showChallenge();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-gear-game]').forEach(setupGame);
+</script>
+
+<style>
+	.game {
+		background: #1f1a12;
+		border: 2px dashed #c07a00;
+		border-radius: 6px;
+		padding: 16px;
+		margin-bottom: 24px;
+	}
+	.label {
+		display: inline-block;
+		margin-bottom: 8px;
+		font-size: 11px;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		color: #e09a20;
+	}
+	.layout {
+		display: grid;
+		grid-template-columns: 2fr 1fr;
+		gap: 16px;
+	}
+	.stage {
+		background: #111;
+		border-radius: 6px;
+		padding: 8px;
+	}
+	svg {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.stage :global(.gear-label) {
+		fill: #aaa;
+		font: 14px Arial, Helvetica, sans-serif;
+		text-anchor: middle;
+	}
+	.controls {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	.controls label {
+		display: block;
+	}
+	input[type='range'] {
+		display: block;
+		width: 100%;
+		margin: 8px 0 6px;
+		accent-color: #e09a20;
+	}
+	.readout {
+		display: inline-block;
+		padding: 6px 12px;
+		background: #000;
+		border: 2px solid #555;
+		border-radius: 4px;
+		font-weight: bold;
+		color: #fff;
+	}
+	.button {
+		align-self: flex-start;
+		padding: 10px 18px;
+		background: #444;
+		border: 2px solid #666;
+		border-radius: 4px;
+		color: #fff;
+		font: bold 16px Arial, Helvetica, sans-serif;
+		cursor: pointer;
+	}
+	.button:hover {
+		background: #555;
+	}
+	.button.primary {
+		background: #e09a20;
+		border-color: #e09a20;
+		color: #111;
+	}
+	.button.primary:hover {
+		background: #f0ad35;
+	}
+	.challenge {
+		display: grid;
+		grid-template-columns: 2fr 1fr 1fr;
+		gap: 12px;
+		margin-top: 16px;
+	}
+	.challenge-card,
+	.stat {
+		background: #1a1a1a;
+		border: 2px solid #3a3a3a;
+		border-radius: 6px;
+		padding: 14px;
+	}
+	.small {
+		display: block;
+		font-size: 12px;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		color: #8a8a8a;
+	}
+	.challenge-text {
+		margin: 8px 0 12px;
+		font-size: 18px;
+		font-weight: bold;
+		color: #fff;
+	}
+	.feedback {
+		min-height: 1.4em;
+		margin: 10px 0 0;
+		color: #ddd;
+	}
+	.big {
+		display: block;
+		margin-top: 8px;
+		font-size: 32px;
+		font-weight: bold;
+		color: #fff;
+	}
+	@media (max-width: 640px) {
+		.layout,
+		.challenge {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

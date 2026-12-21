@@ -1,7 +1,83 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import GearGame from '../components/GearGame.astro';
 ---
 
 <Layout title="Gear Ratio Game">
 	<h1>Gear Ratio Game</h1>
+	<p class="intro">Pick two gears and see how fast (or how strong) your robot's wheel turns.</p>
+
+	<GearGame />
+
+	<section class="tips">
+		<h2>How Gear Ratios Work</h2>
+		<div class="tip-grid">
+			<div class="tip"><strong>Big gear on the wheel</strong><br />= slower, but more power</div>
+			<div class="tip"><strong>Small gear on the wheel</strong><br />= more speed, less power</div>
+			<div class="tip"><strong>Gear ratio</strong><br />= wheel teeth ÷ motor teeth</div>
+		</div>
+	</section>
+
+	<section class="join-reminder">
+		<p><strong>Like building with gears?</strong> Come build real robots with us!</p>
+		<a href="/#join">How to Join →</a>
+	</section>
 </Layout>
+
+<style>
+	h1 {
+		margin: 0 0 8px;
+		font-size: 40px;
+		color: #fff;
+	}
+	.intro {
+		margin: 0 0 20px;
+		font-size: 18px;
+		color: #ccc;
+	}
+	.tips h2 {
+		margin: 0 0 12px;
+		color: #fff;
+	}
+	.tip-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 12px;
+		margin-bottom: 24px;
+	}
+	.tip {
+		background: #1a1a1a;
+		border: 2px solid #3a3a3a;
+		border-radius: 6px;
+		padding: 14px;
+		line-height: 1.5;
+		color: #ccc;
+	}
+	.tip strong {
+		color: #fff;
+	}
+	.join-reminder {
+		text-align: center;
+		background: #1a1a1a;
+		border: 2px solid #3a3a3a;
+		border-radius: 6px;
+		padding: 20px;
+	}
+	.join-reminder p {
+		margin: 0 0 12px;
+	}
+	.join-reminder a {
+		display: inline-block;
+		padding: 10px 18px;
+		background: #fff;
+		color: #0b0b0b;
+		border-radius: 4px;
+		font-weight: bold;
+		text-decoration: none;
+	}
+	@media (max-width: 640px) {
+		.tip-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

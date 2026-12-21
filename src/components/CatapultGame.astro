@@ -1,0 +1,420 @@
+---
+// The Catapult Game (an "alive" part of the site).
+// Pick a launch angle and power, then launch the ball at the target.
+// You get 5 tries per round: hit the target as many times as you can.
+---
+
+<section class="game" data-catapult-game>
+	<span class="label">⚡ Alive part – the game</span>
+
+	<canvas width="800" height="340" data-canvas role="img" aria-label="A catapult on the left and a target on the ground to the right."></canvas>
+
+	<div class="controls">
+		<label>
+			<strong>Launch angle</strong>
+			<input type="range" min="15" max="75" step="5" value="45" data-angle-input />
+			<span class="readout" data-angle-out>45°</span>
+		</label>
+		<label>
+			<strong>Power (rubber bands)</strong>
+			<input type="range" min="1" max="10" step="1" value="5" data-power-input />
+			<span class="readout" data-power-out>5 bands</span>
+		</label>
+		<div>
+			<button type="button" class="button primary" data-launch>Launch! 🚀</button>
+		</div>
+	</div>
+
+	<div class="stats">
+		<div class="stat">
+			<span class="small">Last shot</span>
+			<span class="message" data-message aria-live="polite">Aim for the target!</span>
+		</div>
+		<div class="stat">
+			<span class="small">Tries used</span>
+			<span class="big" data-tries>0 of 5</span>
+		</div>
+		<div class="stat">
+			<span class="small">Hits this round</span>
+			<span class="big" data-hits>0</span>
+		</div>
+		<div class="stat">
+			<span class="small">Best score</span>
+			<span class="big" data-best>–</span>
+		</div>
+	</div>
+</section>
+
+<script>
+	const WIDTH = 800;
+	const GROUND = 300; // y position of the ground
+	const PIVOT = { x: 70, y: GROUND - 34 }; // where the catapult arm turns
+	const ARM = 52; // arm length
+	const GRAVITY = 400; // pixels per second per second
+	const HIT_RANGE = 22; // how close counts as a hit (in pixels / cm)
+	const TRIES = 5;
+
+	function setupGame(root: HTMLElement) {
+		const $ = <T extends Element>(selector: string) => root.querySelector(selector) as T;
+		const canvas = $<HTMLCanvasElement>('[data-canvas]');
+		const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+		const angleInput = $<HTMLInputElement>('[data-angle-input]');
+		const powerInput = $<HTMLInputElement>('[data-power-input]');
+		const launchButton = $<HTMLButtonElement>('[data-launch]');
+
+		let targetX = newTarget();
+		let tries = 0;
+		let hits = 0;
+		let flying = false;
+		let ball: { x: number; y: number } | null = null;
+		let trail: { x: number; y: number }[] = [];
+		const REST = 200; // resting arm angle: pulled back, pointing behind the catapult
+		let armAngle = REST;
+		let roundOver = false;
+
+		function newTarget() {
+			return 320 + Math.round(Math.random() * 420);
+		}
+
+		function readBest(): number | null {
+			try {
+				const saved = localStorage.getItem('catapult-game-best');
+				return saved === null ? null : Number(saved);
+			} catch {
+				return null;
+			}
+		}
+		function saveBest(value: number) {
+			try {
+				localStorage.setItem('catapult-game-best', String(value));
+			} catch {
+				/* the score just won't be remembered */
+			}
+		}
+
+		function angle() {
+			return Number(angleInput.value);
+		}
+		function speed() {
+			return 200 + 34 * Number(powerInput.value);
+		}
+
+		function armTip(degrees: number) {
+			const r = (degrees * Math.PI) / 180;
+			return { x: PIVOT.x + Math.cos(r) * ARM, y: PIVOT.y - Math.sin(r) * ARM };
+		}
+
+		function draw() {
+			ctx.clearRect(0, 0, WIDTH, canvas.height);
+
+			// Sky and ground
+			ctx.fillStyle = '#111';
+			ctx.fillRect(0, 0, WIDTH, GROUND);
+			ctx.fillStyle = '#3a3a3a';
+			ctx.fillRect(0, GROUND, WIDTH, canvas.height - GROUND);
+			ctx.fillStyle = '#555';
+			ctx.fillRect(0, GROUND, WIDTH, 4);
+
+			// Distance marks every 100 cm
+			ctx.fillStyle = '#777';
+			ctx.font = '12px Arial, Helvetica, sans-serif';
+			ctx.textAlign = 'center';
+			for (let x = 100; x < WIDTH; x += 100) {
+				ctx.fillRect(PIVOT.x + x - 1, GROUND + 4, 2, 8);
+				if (PIVOT.x + x < WIDTH - 10) ctx.fillText(`${x} cm`, PIVOT.x + x, GROUND + 26);
+			}
+
+			// Target
+			ctx.fillStyle = '#e09a20';
+			ctx.beginPath();
+			ctx.ellipse(targetX, GROUND + 1, HIT_RANGE, 6, 0, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.fillStyle = '#111';
+			ctx.beginPath();
+			ctx.ellipse(targetX, GROUND + 1, HIT_RANGE * 0.6, 3.6, 0, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.fillStyle = '#e09a20';
+			ctx.beginPath();
+			ctx.ellipse(targetX, GROUND + 1, HIT_RANGE * 0.25, 1.6, 0, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.strokeStyle = '#aaa';
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.moveTo(targetX, GROUND);
+			ctx.lineTo(targetX, GROUND - 46);
+			ctx.stroke();
+			ctx.fillStyle = '#e09a20';
+			ctx.beginPath();
+			ctx.moveTo(targetX, GROUND - 46);
+			ctx.lineTo(targetX + 20, GROUND - 39);
+			ctx.lineTo(targetX, GROUND - 32);
+			ctx.fill();
+
+			// Trail of the last throw
+			ctx.fillStyle = '#e09a20';
+			trail.forEach((p, i) => {
+				if (i % 3 === 0) ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+			});
+
+			// Aim line (only while waiting to launch)
+			if (!flying && !roundOver) {
+				const tip = armTip(angle());
+				const r = (angle() * Math.PI) / 180;
+				ctx.strokeStyle = 'rgba(224, 154, 32, 0.6)';
+				ctx.setLineDash([6, 6]);
+				ctx.beginPath();
+				ctx.moveTo(tip.x, tip.y);
+				ctx.lineTo(tip.x + Math.cos(r) * 60, tip.y - Math.sin(r) * 60);
+				ctx.stroke();
+				ctx.setLineDash([]);
+			}
+
+			// Catapult: wheels, base, frame, arm
+			ctx.fillStyle = '#9aa1a8';
+			ctx.fillRect(PIVOT.x - 46, GROUND - 22, 92, 10);
+			ctx.fillStyle = '#2a2d31';
+			for (const wx of [PIVOT.x - 32, PIVOT.x + 32]) {
+				ctx.beginPath();
+				ctx.arc(wx, GROUND - 9, 9, 0, Math.PI * 2);
+				ctx.fill();
+			}
+			ctx.strokeStyle = '#c3c8cd';
+			ctx.lineWidth = 6;
+			ctx.lineCap = 'round';
+			ctx.beginPath();
+			ctx.moveTo(PIVOT.x, GROUND - 20);
+			ctx.lineTo(PIVOT.x, PIVOT.y);
+			ctx.stroke();
+			const tip = armTip(armAngle);
+			const tail = armTip(armAngle + 180);
+			ctx.strokeStyle = '#e6e6e6';
+			ctx.beginPath();
+			ctx.moveTo((PIVOT.x + tail.x) / 2, (PIVOT.y + tail.y) / 2);
+			ctx.lineTo(tip.x, tip.y);
+			ctx.stroke();
+			ctx.fillStyle = '#2f9bd6';
+			ctx.beginPath();
+			ctx.arc(PIVOT.x, PIVOT.y, 5, 0, Math.PI * 2);
+			ctx.fill();
+
+			// Ball (sits in the cup until launched)
+			const b = ball ?? armTip(armAngle);
+			ctx.fillStyle = '#e09a20';
+			ctx.beginPath();
+			ctx.arc(b.x, b.y - (ball ? 0 : 6), 7, 0, Math.PI * 2);
+			ctx.fill();
+		}
+
+		function updateStats(message?: string) {
+			if (message) $('[data-message]').textContent = message;
+			$('[data-tries]').textContent = `${tries} of ${TRIES}`;
+			$('[data-hits]').textContent = String(hits);
+			const best = readBest();
+			$('[data-best]').textContent = best === null ? '–' : String(best);
+		}
+
+		function finishShot(landX: number) {
+			tries++;
+			const miss = Math.round(landX - targetX);
+			let message: string;
+			if (Math.abs(miss) <= HIT_RANGE) {
+				hits++;
+				message = Math.abs(miss) <= 6 ? '🎯 Bullseye!' : '✅ Hit!';
+				targetX = newTarget(); // the target moves after every hit
+				trail = [];
+			} else if (landX > WIDTH) {
+				message = 'Way too far – it flew off the field!';
+			} else if (miss < 0) {
+				message = `Too short by ${-miss} cm`;
+			} else {
+				message = `Too far by ${miss} cm`;
+			}
+
+			if (tries >= TRIES) {
+				roundOver = true;
+				const best = readBest();
+				if (best === null || hits > best) saveBest(hits);
+				message += ` · Round over: ${hits} hit${hits === 1 ? '' : 's'}!`;
+				launchButton.textContent = 'Play again';
+			}
+			ball = null;
+			flying = false;
+			launchButton.disabled = false;
+			updateStats(message);
+			draw();
+		}
+
+		function launch() {
+			if (flying) return;
+			if (roundOver) {
+				tries = 0;
+				hits = 0;
+				roundOver = false;
+				trail = [];
+				targetX = newTarget();
+				launchButton.textContent = 'Launch! 🚀';
+				updateStats('Aim for the target!');
+				draw();
+				return;
+			}
+
+			flying = true;
+			launchButton.disabled = true;
+			trail = [];
+			const start = performance.now();
+			const swing = 180; // ms for the arm to swing up
+
+			function frame(now: number) {
+				const t = now - start;
+				if (t < swing) {
+					armAngle = REST + (angle() - REST) * (t / swing); // swings forward over the top
+					draw();
+					requestAnimationFrame(frame);
+					return;
+				}
+				armAngle = angle();
+				const r = (angle() * Math.PI) / 180;
+				const v = speed();
+				const from = armTip(angle());
+				const time = (t - swing) / 1000;
+				const x = from.x + v * Math.cos(r) * time;
+				const y = from.y - v * Math.sin(r) * time + 0.5 * GRAVITY * time * time;
+				if (y >= GROUND - 7) {
+					// Work out exactly where the ball touched the ground
+					const vy = v * Math.sin(r);
+					const drop = GROUND - 7 - from.y;
+					const landTime = (vy + Math.sqrt(vy * vy + 2 * GRAVITY * drop)) / GRAVITY;
+					const landX = from.x + v * Math.cos(r) * landTime;
+					trail.push({ x: landX, y: GROUND - 7 });
+					armAngle = REST;
+					finishShot(landX);
+					return;
+				}
+				ball = { x, y };
+				trail.push(ball);
+				draw();
+				requestAnimationFrame(frame);
+			}
+			requestAnimationFrame(frame);
+		}
+
+		angleInput.addEventListener('input', () => {
+			$('[data-angle-out]').textContent = `${angle()}°`;
+			if (!flying) draw();
+		});
+		powerInput.addEventListener('input', () => {
+			const n = Number(powerInput.value);
+			$('[data-power-out]').textContent = `${n} band${n === 1 ? '' : 's'}`;
+		});
+		launchButton.addEventListener('click', launch);
+
+		updateStats();
+		draw();
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-catapult-game]').forEach(setupGame);
+</script>
+
+<style>
+	.game {
+		background: #1f1a12;
+		border: 2px dashed #c07a00;
+		border-radius: 6px;
+		padding: 16px;
+		margin-bottom: 24px;
+	}
+	.label {
+		display: inline-block;
+		margin-bottom: 8px;
+		font-size: 11px;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		color: #e09a20;
+	}
+	canvas {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: 6px;
+		margin-bottom: 16px;
+	}
+	.controls {
+		display: grid;
+		grid-template-columns: 1fr 1fr auto;
+		gap: 16px;
+		align-items: end;
+	}
+	.controls label {
+		display: block;
+	}
+	input[type='range'] {
+		display: block;
+		width: 100%;
+		margin: 8px 0 6px;
+		accent-color: #e09a20;
+	}
+	.readout {
+		display: inline-block;
+		padding: 6px 12px;
+		background: #000;
+		border: 2px solid #555;
+		border-radius: 4px;
+		font-weight: bold;
+		color: #fff;
+	}
+	.button {
+		padding: 12px 22px;
+		background: #e09a20;
+		border: 2px solid #e09a20;
+		border-radius: 4px;
+		color: #111;
+		font: bold 18px Arial, Helvetica, sans-serif;
+		cursor: pointer;
+	}
+	.button:hover {
+		background: #f0ad35;
+	}
+	.button:disabled {
+		opacity: 0.5;
+		cursor: wait;
+	}
+	.stats {
+		display: grid;
+		grid-template-columns: 2fr 1fr 1fr 1fr;
+		gap: 12px;
+		margin-top: 16px;
+	}
+	.stat {
+		background: #1a1a1a;
+		border: 2px solid #3a3a3a;
+		border-radius: 6px;
+		padding: 14px;
+	}
+	.small {
+		display: block;
+		font-size: 12px;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		color: #8a8a8a;
+	}
+	.message {
+		display: block;
+		margin-top: 8px;
+		font-size: 18px;
+		font-weight: bold;
+		color: #fff;
+	}
+	.big {
+		display: block;
+		margin-top: 8px;
+		font-size: 28px;
+		font-weight: bold;
+		color: #fff;
+	}
+	@media (max-width: 640px) {
+		.controls,
+		.stats {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
