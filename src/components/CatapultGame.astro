@@ -8,7 +8,11 @@
 <section class="game" data-catapult-game>
 	<span class="label">⚡ Alive part – the game</span>
 
-	<canvas width="800" height="340" data-canvas role="img" aria-label="A catapult on the left of a Level Up style field, with a blue and a red Pyramid Goal, a wall structure, bean bags, and a target on the ground."></canvas>
+	<div class="view">
+		<canvas data-canvas3d hidden role="img" aria-label="A 3D Level Up style VEX IQ field: a catapult robot on the left, a blue and a red Pyramid Goal, a yellow structure, bean bags, and a target on the floor."></canvas>
+		<canvas width="800" height="340" data-canvas role="img" aria-label="A catapult on the left of a Level Up style field, with a blue and a red Pyramid Goal, a wall structure, bean bags, and a target on the ground."></canvas>
+		<span class="field-note">VEX IQ field: 8 ft (244 cm) long</span>
+	</div>
 
 	<div class="controls">
 		<label>
@@ -61,6 +65,7 @@
 </section>
 
 <script>
+	import { createCatapult3D } from '../lib/catapult3d';
 	const WIDTH = 800;
 	const GROUND = 300; // y position of the ground
 	const PIVOT = { x: 100, y: GROUND - 88 }; // where the catapult arm turns (top of the tower)
@@ -108,6 +113,20 @@
 		let armAngle = REST;
 		let roundOver = false;
 
+		// Use the 3D view when the computer can show 3D; otherwise keep the flat drawing.
+		const canvas3d = $<HTMLCanvasElement>('[data-canvas3d]');
+		let view3d: ReturnType<typeof createCatapult3D> | null = null;
+		try {
+			canvas3d.hidden = false;
+			view3d = createCatapult3D(canvas3d, { width: WIDTH, ground: GROUND, pivot: PIVOT, arm: ARM, hitRange: HIT_RANGE });
+			canvas.hidden = true;
+		} catch {
+			canvas3d.hidden = true;
+			view3d = null;
+		}
+		root.dataset.view = view3d ? '3d' : '2d';
+		window.addEventListener('resize', () => draw());
+
 		function newTarget() {
 			return 320 + Math.round(Math.random() * 420);
 		}
@@ -141,6 +160,21 @@
 		}
 
 		function draw() {
+			if (view3d) {
+				view3d.render({
+					armAngle,
+					ball,
+					trail,
+					targetX,
+					aimAngle: !flying && !roundOver ? angle() : null,
+				});
+				return;
+			}
+			draw2d();
+		}
+
+		// The flat drawing, used when 3D is not available.
+		function draw2d() {
 			ctx.clearRect(0, 0, WIDTH, canvas.height);
 
 			drawLevelUpField();
@@ -501,12 +535,30 @@
 		text-transform: uppercase;
 		color: #e09a20;
 	}
+	.view {
+		position: relative;
+		margin-bottom: 16px;
+	}
 	canvas {
 		display: block;
 		width: 100%;
 		height: auto;
+		aspect-ratio: 800 / 340;
 		border-radius: 6px;
-		margin-bottom: 16px;
+	}
+	canvas[hidden] {
+		display: none;
+	}
+	.field-note {
+		position: absolute;
+		top: 8px;
+		left: 10px;
+		font-size: 12px;
+		color: #9aa1a8;
+		pointer-events: none;
+	}
+	[data-view='2d'] .field-note {
+		display: none; /* the flat drawing writes this itself */
 	}
 	.controls {
 		display: grid;
